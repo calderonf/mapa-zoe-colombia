@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function text(value, max) { return value is string && value.size() <= max; }
+    function numberOrNull(value, low, high) {
+      return value == null || (value is number && value >= low && value <= high);
+    }
+    function station(d) {
+      return d.keys().hasOnly(['name','city','operator','address','lat','lng','precision','locationSource','connector','connectorDetail','chargingMode','phase','power','status','notes','reportDate','reportLabel','updatedAt'])
+        && d.keys().hasAll(['name','city','operator','address','lat','lng','precision','locationSource','connector','connectorDetail','chargingMode','phase','power','status','notes','reportDate','reportLabel','updatedAt'])
+        && text(d.name, 140) && d.name.size() > 0 && text(d.city, 100) && d.city.size() > 0
+        && text(d.operator, 100) && text(d.address, 240) && text(d.notes, 1500)
+        && numberOrNull(d.lat, -90, 90) && numberOrNull(d.lng, -180, 180)
+        && ((d.lat == null && d.lng == null) || (d.lat != null && d.lng != null))
+        && numberOrNull(d.power, 0.1, 1000)
+        && d.precision in ['reported', 'missing', 'source', 'approximate', '']
+        && text(d.locationSource, 1000) && text(d.connectorDetail, 300)
+        && d.connector in ['type2', 'ccs2', 'portable', 'unknown', 'other']
+        && d.chargingMode in ['ac', 'dc'] && d.phase in ['three', 'single', 'split', 'unknown']
+        && d.status in ['compatible', 'pending', 'issue', 'incompatible']
+        && !(d.chargingMode == 'ac' && d.phase == 'split' && d.status == 'compatible')
+        && text(d.reportDate, 30) && text(d.reportLabel, 150) && text(d.updatedAt, 40);
+    }
+    function comment(d) {
+      return d.keys().hasOnly(['author','text','date','status']) && d.keys().hasAll(['author','text','date','status'])
+        && text(d.author, 60) && d.author.size() > 0 && text(d.text, 1000) && d.text.size() > 0
+        && text(d.date, 40) && d.status in ['', 'compatible', 'pending', 'issue', 'incompatible'];
+    }
+    match /contributions/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['kind','stationId','data','createdAt'])
+        && request.resource.data.keys().hasAll(['kind','stationId','data','createdAt'])
+        && text(request.resource.data.stationId, 100) && request.resource.data.stationId.size() > 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.data is map
+        && ((request.resource.data.kind == 'station' && station(request.resource.data.data))
+          || (request.resource.data.kind == 'comment' && comment(request.resource.data.data)));
+      allow update, delete: if false;
+    }
+  }
+}

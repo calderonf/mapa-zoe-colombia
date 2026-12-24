@@ -18,11 +18,9 @@
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M18 3 7 18h9l-2 11 12-16h-9l1-10z" fill="currentColor"/></svg></span>
-      <div><h1>Mapa <strong>ZOE</strong></h1><span class="brand-subtitle">COLOMBIA · COMUNIDAD DE PROPIETARIOS</span><span class="mobile-subtitle">COLOMBIA · MODO LOCAL</span></div>
+      <div><h1>Mapa <strong>ZOE</strong></h1><span class="brand-subtitle">COLOMBIA · COMUNIDAD DE PROPIETARIOS</span><span class="mobile-subtitle">COLOMBIA · COMUNIDAD</span></div>
     </div>
     <div class="header-actions">
-      <span class="local-badge"><span></span> Modo local</span>
-      <button id="export" class="button secondary export-button" type="button"><span aria-hidden="true">↓</span> <span>Exportar</span></button>
       <button id="add" class="button primary" type="button"><span aria-hidden="true">＋</span> Agregar punto</button>
     </div>
   </header>
@@ -92,7 +90,7 @@
       <p><a href="https://www.datos.gov.co/Minas-y-Energ-a/Estaciones-de-Gas-Natural-Vehicular-y-Carga-El-ctr/qqm3-dw2u/data" target="_blank" rel="noopener">Listado EPM</a> · E.S.P. Empresas Públicas de Medellín – EPM, Antioquia. <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Extracto de Tipo 2 consultado el 23/12/2026.</p>
       <p>Mapa y ubicaciones aproximadas de establecimientos: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL). Los puntos aproximados necesitan confirmación de la ubicación del cargador.</p>
       <p>Iconos de conectores: <a href="https://evicons.dev/" target="_blank" rel="noopener">EVicons</a> (Landolsi Digital, licencia MIT).</p>
-      <p>Estás usando una versión local. Los puntos y comentarios que agregues se guardan en este navegador. Puedes exportarlos para conservar una copia.</p>
+      <p>Conexión: <span class="connection-status">Conectando…</span>.</p><p>Los puntos y comentarios publicados se comparten con la comunidad. Si tienes aportes guardados en este navegador de una prueba anterior, puedes descargar una copia para conservarlos.</p><button id="export" class="button secondary" type="button">Descargar copia del mapa</button> <button id="export-local" class="button secondary" type="button" hidden>Descargar aportes de la versión anterior</button>
     </div>
   </dialog>
   <div id="toast" class="toast" role="status" hidden></div>

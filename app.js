@@ -22,6 +22,85 @@ let pickerMarker;
 let locationMarker;
 let markers = new Map();
 let toastTimer;
+let db;
+let firestore;
+let sharedEvents = [];
+let sharedReady = false;
+let legacyStations = null;
+
+function updateConnection(message) {
+  document.querySelectorAll('.connection-status').forEach((element) => { element.textContent = message; });
+}
+
+function applySharedEvents() {
+  const result = new Map(seedStations.map((station) => [station.id, { ...station, comments: [...(station.comments || [])] }]));
+  const events = sharedEvents.slice().sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0) || (a.createdAt?.nanoseconds || 0) - (b.createdAt?.nanoseconds || 0) || a.id.localeCompare(b.id));
+  for (const event of events) {
+    if (event.kind === 'station') {
+      const old = result.get(event.stationId);
+      result.set(event.stationId, { ...(old || { id: event.stationId, source: 'Aporte de la comunidad', sourceUrl: '', sourceLicense: '', comments: [] }), ...event.data, id: event.stationId, comments: old?.comments || [] });
+    } else if (event.kind === 'comment') {
+      const station = result.get(event.stationId);
+      if (!station) continue;
+      station.comments.push({ id: event.id, ...event.data });
+      if (event.data.status) {
+        station.status = event.data.status;
+        station.reportDate = event.data.date.slice(0, 10);
+        station.reportLabel = 'Actualizado por la comunidad';
+      }
+    }
+  }
+  stations = [...result.values()].map(normalizeStation);
+}
+
+async function writeEvent(kind, stationId, data) {
+  if (!sharedReady) { toast('Sin conexión con Firebase. Intenta de nuevo cuando vuelva la conexión.'); return false; }
+  try {
+    await firestore.addDoc(firestore.collection(db, 'contributions'), { kind, stationId, data, createdAt: firestore.serverTimestamp() });
+    return true;
+  } catch (error) {
+    console.error('No se pudo guardar el aporte', error);
+    toast('No se pudo publicar. Revisa tu conexión y vuelve a intentarlo.');
+    return false;
+  }
+}
+
+async function connectSharedData() {
+  try {
+    const [{ initializeApp }, api] = await Promise.all([
+      import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
+      import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js')
+    ]);
+    firestore = api;
+    db = api.getFirestore(initializeApp({
+      apiKey: 'AIzaSyDh3yP6NwZquSgnG0CXdtfoqtCafFBYwCQ',
+      authDomain: 'mapa-zoe-colombia.firebaseapp.com',
+      projectId: 'mapa-zoe-colombia',
+      appId: '1:418860592214:web:b73ab258cc08e63335dff7'
+    }));
+    api.onSnapshot(api.collection(db, 'contributions'), { includeMetadataChanges: true }, (snapshot) => {
+      sharedEvents = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }));
+      sharedReady = !snapshot.metadata.fromCache;
+      updateConnection(sharedReady ? 'Comunidad en línea' : 'Sin conexión');
+      applySharedEvents();
+      render();
+      if (selectedId && !document.activeElement?.closest('#comment-form') && !$('station-dialog').open) {
+        const selected = stations.find((station) => station.id === selectedId);
+        if (selected) renderDetail(selected);
+      }
+    }, (error) => {
+      console.error('Error al leer Firebase', error);
+      sharedReady = false;
+      updateConnection('Sin conexión');
+      toast('No se pudo conectar con los datos compartidos.');
+    });
+  } catch (error) {
+    console.error('No se pudo iniciar Firebase', error);
+    updateConnection('Sin conexión');
+    toast('No se pudo conectar con los datos compartidos.');
+  }
+}
+
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -112,36 +191,20 @@ function applyLocalChanges(seed, saved) {
   ];
 }
 
-function persist(nextStations) {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(localChanges(seedStations, nextStations)));
-    stations = nextStations;
-    return true;
-  } catch (error) {
-    console.error('No se pudieron guardar los datos locales', error);
-    toast('No pudimos guardar en este navegador. Libera espacio o prueba otro navegador.');
-    return false;
-  }
-}
-
 async function loadStations() {
   const response = await fetch('data/stations.json');
   if (!response.ok) throw new Error('Datos iniciales no disponibles');
   seedStations = await response.json();
   try {
     const local = JSON.parse(localStorage.getItem(storageKey) || 'null');
-    // Migrate snapshots from the first release by keeping only actual user edits.
     if (Array.isArray(local)) {
-      const originalResponse = await fetch('data/stations-iniciales-v1.json');
-      if (!originalResponse.ok) throw new Error('Datos iniciales de la primera versión no disponibles');
-      const original = await originalResponse.json();
-      return applyLocalChanges(seedStations, localChanges(original, local));
+      const oldResponse = await fetch('data/stations-iniciales-v1.json');
+      if (oldResponse.ok) legacyStations = applyLocalChanges(seedStations, localChanges(await oldResponse.json(), local));
+    } else if (local?.version === 2 && (local.additions?.length || Object.keys(local.overrides || {}).length)) {
+      legacyStations = applyLocalChanges(seedStations, local);
     }
-    if (local?.version === 2) return applyLocalChanges(seedStations, local);
-  } catch (error) {
-    console.warn('No se pudo leer el almacenamiento local', error);
-    toast('No se pudo leer la copia local. Se muestran los datos iniciales.');
-  }
+    if (legacyStations) $('export-local').hidden = false;
+  } catch (error) { console.warn('No se pudo leer la copia local anterior', error); }
   return seedStations;
 }
 
@@ -309,7 +372,6 @@ function renderDetail(station) {
       <div class="detail-section"><h3>Información del punto</h3><p>${escapeHtml(station.notes || 'Sin observaciones todavía.')}</p>${station.connectorDetail && station.connectorDetail !== connectorLabels[station.connector] ? `<p><strong>Conectores reportados:</strong> ${escapeHtml(station.connectorDetail)}</p>` : ''}${station.address ? `<p>${escapeHtml(station.address)}</p>` : ''}<p class="location-note">${locationNote}${locationLink ? ` <a href="${locationLink}" target="_blank" rel="noopener">Origen</a>` : ''}</p></div>
       <div class="detail-section"><h3>Fuente</h3><p>${sourceLink ? `<a href="${sourceLink}" target="_blank" rel="noopener">${escapeHtml(station.source)}</a>` : escapeHtml(station.source)}${station.reportLabel ? ` · ${escapeHtml(station.reportLabel)}` : ''}${station.sourceLicense ? `<br>${escapeHtml(station.sourceLicense)}` : ''}</p>${technicalLink ? `<p>Información adicional: <a href="${technicalLink}" target="_blank" rel="noopener">${escapeHtml(station.technicalSource || 'Ficha técnica')}</a></p>` : ''}</div>
       <div class="detail-actions">${directions ? `<a class="button primary" href="${directions}" target="_blank" rel="noopener">↗ Cómo llegar</a>` : ''}<button type="button" id="edit-station" class="button secondary">${location ? 'Editar punto' : 'Ubicar punto'}</button></div>
-      ${station.source === 'Aporte local de la comunidad' ? '<button type="button" id="delete-station" class="text-button delete-button">Eliminar mi aporte local</button>' : ''}
       <div class="comments"><h3>Comentarios y verificaciones (${comments.length})</h3><div class="comment-list">${comments.length ? comments.slice().reverse().map((comment) => `<article class="comment"><div class="comment-top"><strong>${escapeHtml(comment.author)}</strong><span>${escapeHtml(formatDate(comment.date))}</span></div>${comment.status ? badge(comment.status) : ''}<p>${escapeHtml(comment.text)}</p></article>`).join('') : '<p class="hint">Comparte tu experiencia de carga con la comunidad.</p>'}</div>
         <form id="comment-form" class="comment-form"><input name="author" aria-label="Tu nombre o alias" placeholder="Tu nombre o alias" required maxlength="60" value="${escapeHtml(readAuthor())}"><select name="status" aria-label="Resultado de la prueba"><option value="">Solo comentar</option><option value="compatible">Confirmo que funciona</option><option value="issue">Reporto un inconveniente</option><option value="incompatible">No es compatible</option><option value="pending">Requiere nueva verificación</option></select><textarea name="text" aria-label="Comentario" placeholder="¿Cómo te fue?" rows="2" required maxlength="1000"></textarea><button type="submit" class="button primary">Publicar reporte</button></form>
       </div>
@@ -318,14 +380,6 @@ function renderDetail(station) {
   detail.scrollTop = 0;
   $('close-detail').addEventListener('click', closeDetail);
   $('edit-station').addEventListener('click', () => openForm(station));
-  if ($('delete-station')) $('delete-station').addEventListener('click', () => {
-    if (!window.confirm(`¿Eliminar el punto local «${station.name}» y sus comentarios?`)) return;
-    if (persist(stations.filter((entry) => entry.id !== station.id))) {
-      closeDetail();
-      render();
-      toast('Punto local eliminado.');
-    }
-  });
   $('comment-form').addEventListener('submit', (event) => addComment(event, station.id));
 }
 
@@ -333,7 +387,7 @@ function readAuthor() {
   try { return localStorage.getItem('mapa-zoe-alias') || ''; } catch { return ''; }
 }
 
-function addComment(event, id) {
+async function addComment(event, id) {
   event.preventDefault();
   const data = new FormData(event.currentTarget);
   const author = String(data.get('author')).trim();
@@ -346,19 +400,18 @@ function addComment(event, id) {
     return;
   }
   const report = { id: newId(), author, text: message, date: new Date().toISOString(), status: statusLabels[status] ? status : '' };
-  const updated = { ...station, comments: [...(station.comments || []), report] };
-  if (report.status) {
-    updated.status = report.status;
-    updated.reportDate = today();
-    updated.reportLabel = 'Actualizado por la comunidad';
-  }
-  if (!persist(stations.map((entry) => entry.id === id ? updated : entry))) return;
+  const submit = event.currentTarget.querySelector('button[type=submit]');
+  submit.disabled = true;
+  const { id: reportId, ...dataToSave } = report;
+  const saved = await writeEvent('comment', id, dataToSave);
+  submit.disabled = false;
+  if (!saved) return;
   try { localStorage.setItem('mapa-zoe-alias', author); } catch { /* Alias is optional. */ }
-  if (statusFilter !== 'all' && statusFilter !== updated.status) setStatusFilter('all');
+  if (statusFilter !== 'all' && status && statusFilter !== status) setStatusFilter('all');
   render();
   selectStation(id, false);
   $('detail').scrollTop = $('detail').scrollHeight;
-  toast('Reporte guardado en este navegador.');
+  toast('Reporte publicado para toda la comunidad.');
 }
 
 function setStatusFilter(status) {
@@ -467,7 +520,7 @@ function updateFormConnector() {
   if (mode === 'dc') form.elements.phase.value = 'unknown';
 }
 
-function saveStation(event) {
+async function saveStation(event) {
   event.preventDefault();
   const data = new FormData(event.currentTarget);
   const existing = stations.find((station) => station.id === editingId);
@@ -485,7 +538,7 @@ function saveStation(event) {
   const coordinateChanged = !existing || existing.lat !== lat || existing.lng !== lng;
   const compatibilityChanged = !existing || existing.status !== text('status');
   const station = {
-    ...(existing || { id: newId(), source: 'Aporte local de la comunidad', sourceUrl: '', sourceLicense: '', comments: [] }),
+    ...(existing || { id: newId(), source: 'Aporte de la comunidad', sourceUrl: '', sourceLicense: '', comments: [] }),
     name: text('name'), city: text('city'), operator: text('operator'), address: text('address'), lat, lng,
     precision: coordinateChanged ? (location ? 'reported' : 'missing') : existing.precision,
     locationSource: coordinateChanged ? '' : existing.locationSource,
@@ -495,17 +548,22 @@ function saveStation(event) {
     reportLabel: compatibilityChanged ? 'Actualizado en la comunidad' : existing.reportLabel,
     updatedAt: new Date().toISOString()
   };
-  const next = existing ? stations.map((entry) => entry.id === station.id ? station : entry) : [...stations, station];
-  if (!persist(next)) return;
+  const fields = ['name', 'city', 'operator', 'address', 'lat', 'lng', 'precision', 'locationSource', 'connector', 'connectorDetail', 'chargingMode', 'phase', 'power', 'status', 'notes', 'reportDate', 'reportLabel', 'updatedAt'];
+  const dataToSave = Object.fromEntries(fields.map((key) => [key, station[key] ?? (key === 'lat' || key === 'lng' || key === 'power' ? null : '')]));
+  const submit = event.currentTarget.querySelector('button[type=submit]');
+  submit.disabled = true;
+  const saved = await writeEvent('station', station.id, dataToSave);
+  submit.disabled = false;
+  if (!saved) return;
   $('station-dialog').close();
   if (mapMode === mode) clearFilters();
   else setMapMode(mode);
   selectStation(station.id, true);
-  toast(existing ? 'Punto actualizado y guardado localmente.' : '¡Punto agregado al mapa!');
+  toast(existing ? 'Punto actualizado para la comunidad.' : '¡Punto publicado para la comunidad!');
 }
 
-function downloadData() {
-  const features = stations.map((station) => {
+function downloadData(dataStations = stations, filename = `mapa-zoe-colombia-${today()}.geojson`) {
+  const features = dataStations.map((station) => {
     const { lat, lng, ...properties } = station;
     return { type: 'Feature', geometry: hasLocation(station) ? { type: 'Point', coordinates: [lng, lat] } : null, properties };
   });
@@ -514,7 +572,7 @@ function downloadData() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `mapa-zoe-colombia-${today()}.geojson`;
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast('Copia de los puntos y comentarios exportada.');
@@ -535,7 +593,8 @@ function connectUI() {
   $('fit-map').addEventListener('click', () => { closeDetail(); fitColombia(); });
   $('locate').addEventListener('click', showUserLocation);
   $('add').addEventListener('click', () => openForm());
-  $('export').addEventListener('click', downloadData);
+  $('export').addEventListener('click', () => downloadData());
+  $('export-local').addEventListener('click', () => downloadData(legacyStations, `mapa-zoe-copia-local-${today()}.geojson`));
   $('sources').addEventListener('click', () => $('source-dialog').showModal());
   $('close-sources').addEventListener('click', () => $('source-dialog').close());
   $('close-form').addEventListener('click', () => $('station-dialog').close());
@@ -562,6 +621,8 @@ function connectUI() {
     stations = (await loadStations()).map(normalizeStation);
     connectUI();
     setMapMode(new URLSearchParams(window.location.search).get('mapa') === 'ccs2' ? 'dc' : 'ac');
+    connectSharedData();
+    if (legacyStations) toast('Encontramos aportes locales anteriores. Descarga una copia en Fuentes y uso.');
   } catch (error) {
     console.error('Error al iniciar Mapa ZOE', error);
     $('result-count').textContent = 'No se pudo cargar el mapa';

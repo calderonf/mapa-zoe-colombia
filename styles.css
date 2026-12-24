@@ -130,7 +130,7 @@ h1,h2,h3,p {
   gap:6px;
 }
 
-.local-badge span,.live-dot {
+.local-badge > span:first-child,.live-dot {
   width:8px;
   height:8px;
   background:#7ce3a7;

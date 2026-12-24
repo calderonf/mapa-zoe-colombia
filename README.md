@@ -1,31 +1,16 @@
 # Mapa ZOE Colombia
 
-Prototipo local del mapa colaborativo de cargadores para Renault ZOE. La interfaz se sirve desde la raíz del repositorio y utiliza Leaflet, OpenStreetMap y almacenamiento local en el navegador.
+Mapa colaborativo de cargadores para Renault ZOE en Colombia, con Leaflet, OpenStreetMap y Firestore.
 
-## Probar localmente
+## Uso y publicación
 
-Desde la carpeta del proyecto, ejecutar:
+La página se publica desde la raíz de la rama `main` mediante GitHub Pages. Los puntos iniciales están en `data/stations.json`; los aportes nuevos, ediciones y comentarios se almacenan en la colección `contributions` de Firestore. La aplicación requiere conexión a Internet y confirma cada publicación con el servidor. Las versiones locales anteriores pueden exportarse desde «Fuentes y uso» en el navegador original; no se suben automáticamente.
 
-```sh
-python3 -m http.server 8765 --bind 127.0.0.1
-```
+Para probar localmente, ejecuta `python3 -m http.server 8765 --bind 127.0.0.1` y abre <http://127.0.0.1:8765/>. Esta configuración utiliza el mismo proyecto de Firebase que la web pública: cualquier aporte publicado también aparecerá para los demás.
 
-Abrir <http://127.0.0.1:8765/>. No requiere instalar paquetes ni crear una cuenta. El mapa base necesita conexión a Internet.
+Las reglas propuestas están en `firestore.rules`: permiten la lectura pública y la creación pública de aportes con campos validados; no permiten modificar ni borrar documentos existentes desde el cliente. Las correcciones crean un nuevo aporte. Al ser una wiki abierta, cualquier persona que conozca el proyecto puede enviar datos o contenido abusivo; las reglas no sustituyen la moderación, limitación de tráfico ni protección contra abuso. Los administradores pueden moderar desde Firebase. El catálogo y los comentarios publicados son públicos.
 
-- Consultar los puntos por ciudad, estado, operador o alimentación.
-- Agregar o editar una ubicación seleccionando un punto del mapa, arrastrando el marcador o usando el GPS del dispositivo.
-- Comentar y registrar una carga exitosa, un inconveniente o una incompatibilidad.
-- Exportar los datos locales, incluidos los comentarios, a GeoJSON. Las referencias sin coordenadas se exportan con geometría nula.
-
-Los puntos agregados durante la prueba quedan guardados en el navegador y se pueden eliminar desde su ficha. Se conservan las ediciones y comentarios locales cuando se actualiza el catálogo. La vista principal Tipo 2 AC contiene 56 registros, 47 con coordenadas. La vista de carga rápida CCS2 contiene 33 puntos georreferenciados para el ZOE 50 equipado con ese puerto. Las estaciones mixtas pueden tener una ficha en cada vista con su propia compatibilidad. Los datos de los dos mapas se incluyen en la exportación. Nunca se deduce el tipo de alimentación únicamente de la potencia indicada.
-
-## Publicación posterior
-
-El repositorio contiene los recursos necesarios para publicar la página. La exportación original del chat se mantiene fuera del repositorio.
-
-Para habilitar la colaboración compartida, crear un proyecto gratuito Spark en la [consola de Firebase](https://console.firebase.google.com/), activar Firestore y registrar una aplicación web. Antes de publicar hay que integrar la persistencia compartida, configurar las reglas de seguridad y el mecanismo de acceso al grupo, y cargar los registros iniciales. La versión local actual usa `localStorage`.
-
-GitHub Pages puede publicar la raíz de la rama `main`.
+Los mapas distinguen Tipo 2 AC y CCS2. La compatibilidad es un reporte de la comunidad, no una garantía de disponibilidad. No se deduce la alimentación solo por la potencia.
 
 ## Datos y atribución
 
