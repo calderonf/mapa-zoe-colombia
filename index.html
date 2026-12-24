@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#153b34">
+  <meta name="description" content="Mapa colaborativo de cargadores compatibles con Renault ZOE en Colombia.">
+  <title>Mapa ZOE Colombia</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="vendor/leaflet.markercluster/MarkerCluster.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/leaflet/leaflet.js"></script>
+  <script defer src="vendor/leaflet.markercluster/leaflet.markercluster.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M18 3 7 18h9l-2 11 12-16h-9l1-10z" fill="currentColor"/></svg></span>
+      <div><h1>Mapa <strong>ZOE</strong></h1><span class="brand-subtitle">COLOMBIA · COMUNIDAD DE PROPIETARIOS</span><span class="mobile-subtitle">COLOMBIA · MODO LOCAL</span></div>
+    </div>
+    <div class="header-actions">
+      <span class="local-badge"><span></span> Modo local</span>
+      <button id="export" class="button secondary export-button" type="button"><span aria-hidden="true">↓</span> <span>Exportar</span></button>
+      <button id="add" class="button primary" type="button"><span aria-hidden="true">＋</span> Agregar punto</button>
+    </div>
+  </header>
+  <nav class="map-mode-bar" aria-label="Seleccionar mapa por tipo de carga">
+    <div class="mode-switch" id="map-mode" role="group" aria-label="Tipo de carga">
+      <button type="button" class="mode-option active" data-mode="ac" aria-pressed="true" title="Tipo 2: siete contactos"><span class="connector-icon connector-type2 mode-icon" aria-hidden="true"></span><span class="mode-copy"><strong>Tipo 2 AC</strong><span>ZOE 40 y 50</span></span></button>
+      <button type="button" class="mode-option" data-mode="dc" aria-pressed="false" title="CCS2: dos contactos grandes debajo de la parte Tipo 2"><span class="connector-icon connector-ccs2 mode-icon" aria-hidden="true"></span><span class="mode-copy"><strong>CCS2 DC</strong><span>ZOE 50 · carga rápida</span></span></button>
+    </div>
+    <p id="mode-hint">Tipo 2 · Siete contactos, carga monofásica o trifásica</p>
+  </nav>
+  <main class="workspace">
+    <aside class="sidebar" aria-label="Listado de cargadores">
+      <div class="sidebar-controls">
+        <div class="intro-row"><div><h2>Encuentra dónde cargar</h2><p id="mode-description">Conectores Tipo 2 AC para tu ZOE 40 o 50</p></div></div>
+        <div class="stats" aria-label="Resumen de ubicaciones">
+          <div><strong id="stat-all">—</strong><span>Ubicaciones</span></div>
+          <div><strong id="stat-confirmed" class="green-text">—</strong><span>Compatibles</span></div>
+          <div><strong id="stat-pending" class="amber-text">—</strong><span>Por verificar</span></div>
+        </div>
+        <label class="search-box" for="search"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="Buscar por lugar, ciudad u operador" autocomplete="off"></label>
+        <div class="filters" role="group" aria-label="Filtrar por compatibilidad" id="filters">
+          <button class="filter active" data-status="all" aria-pressed="true">Todos</button>
+          <button class="filter" data-status="compatible" aria-pressed="false"><i class="dot compatible"></i> Compatible</button>
+          <button class="filter" data-status="pending" aria-pressed="false"><i class="dot pending"></i> Por verificar</button>
+          <button class="filter" data-status="issue" aria-pressed="false"><i class="dot issue"></i> Con fallas</button>
+          <button class="filter" data-status="incompatible" aria-pressed="false"><i class="dot incompatible"></i> Incompatible</button>
+        </div>
+        <div class="extra-filters" id="phase-filters"><label for="phase-filter">Alimentación</label><select id="phase-filter"><option value="all">Todas</option><option value="three">Trifásica</option><option value="single">Monofásica</option><option value="split">Bifásica / split-phase</option><option value="unknown">Por confirmar</option></select></div>
+      </div>
+      <div class="list-heading"><h3 id="result-count">Cargando ubicaciones…</h3><button class="text-button" id="reset-filters" type="button" hidden>Limpiar filtros</button></div>
+      <div id="station-list" class="station-list" aria-live="polite"></div>
+      <footer class="sidebar-footer"><span>Comunidad · datos abiertos</span><button type="button" id="sources" class="text-button">Fuentes y uso</button></footer>
+    </aside>
+    <section class="map-section" aria-label="Mapa de cargadores de Colombia">
+      <div id="map" aria-label="Mapa interactivo de Colombia"></div>
+      <div class="map-heading"><span class="map-pill"><i class="live-dot"></i><span id="map-count">Cargando mapa…</span></span></div>
+      <div class="map-actions"><button id="fit-map" class="map-button" title="Ver Colombia" aria-label="Ver Colombia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M4 15v5h5m11-5v5h-5"/></svg></button><button id="locate" class="map-button" title="Mi ubicación" aria-label="Mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button></div>
+      <div id="map-alert" class="map-alert" hidden></div>
+      <div class="map-legend" aria-label="Leyenda del mapa"><span><i class="dot compatible"></i> Compatible</span><span><i class="dot pending"></i> Pendiente</span><span><i class="dot issue"></i> Con fallas</span><span><i class="dot incompatible"></i> Incompatible</span></div>
+      <article id="detail" class="detail-panel" aria-label="Detalle del cargador" hidden></article>
+    </section>
+  </main>
+  <dialog id="station-dialog" class="dialog">
+    <form id="station-form">
+      <div class="dialog-title"><div><span class="eyebrow">CONTRIBUIR AL MAPA</span><h2 id="form-title">Agregar un punto</h2></div><button type="button" class="icon-button" id="close-form" aria-label="Cerrar">×</button></div>
+      <div class="dialog-body">
+        <label>Nombre del lugar <span class="required">*</span><input id="name" name="name" required maxlength="140" placeholder="Ej. Centro comercial…"></label>
+        <div class="form-row"><label>Ciudad o municipio <span class="required">*</span><input id="city" name="city" required maxlength="100" placeholder="Ej. Manizales"></label><label>Operador<input id="operator" name="operator" maxlength="100" placeholder="Ej. CIEN"></label></div>
+        <div class="location-heading"><label>Ubicación del cargador</label><button id="picker-gps" class="text-button" type="button">◎ Usar mi ubicación</button></div>
+        <div id="picker-map" aria-label="Selecciona la ubicación del cargador en el mapa"></div>
+        <p class="hint">Toca el mapa para marcar el punto o escribe sus coordenadas.</p>
+        <div class="form-row"><label>Latitud<input name="lat" type="number" step="any" min="-90" max="90" placeholder="4.65"></label><label>Longitud<input name="lng" type="number" step="any" min="-180" max="180" placeholder="-74.08"></label></div>
+        <label>Dirección o cómo encontrarlo<input name="address" maxlength="240" placeholder="Sótano, entrada norte, etc."></label>
+        <div class="form-row"><label>Conector <span id="form-connector-icon" class="connector-icon connector-type2" aria-hidden="true"></span><select name="connector"><option value="type2">Tipo 2 AC</option><option value="ccs2">CCS2 DC (carga rápida)</option><option value="portable">Toma / cargador portátil</option><option value="unknown">Por confirmar</option><option value="other">Otro conector</option></select></label><label id="phase-field">Alimentación<select name="phase"><option value="unknown">Por confirmar</option><option value="three">Trifásica</option><option value="single">Monofásica (fase + neutro)</option><option value="split">Bifásica / split-phase</option></select></label></div>
+        <div class="form-row"><label>Potencia (kW)<input name="power" type="number" step="0.1" min="0.1" max="1000" placeholder="22"></label><label>Compatibilidad<select name="status" id="form-status"><option value="pending">Pendiente de verificar</option><option value="compatible">Compatible con ZOE</option><option value="issue">Con fallas</option><option value="incompatible">Incompatible</option></select></label></div>
+        <label>Comentario u observaciones<textarea name="notes" rows="3" maxlength="1500" placeholder="Ej. Cargué mi ZOE 40 a 22 kW, se activa con la app…"></textarea></label>
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-footer"><button class="button secondary" type="button" id="cancel-form">Cancelar</button><button class="button primary" type="submit">Guardar punto</button></div>
+    </form>
+  </dialog>
+  <dialog id="source-dialog" class="dialog small-dialog">
+    <div class="dialog-title"><h2>Fuentes y datos</h2><button class="icon-button" id="close-sources" aria-label="Cerrar" type="button">×</button></div>
+    <div class="dialog-body sources-body">
+      <p>Los datos iniciales provienen de las experiencias del grupo Renault EV y del listado abierto de EPM. Los reportes indican experiencias en sus fechas respectivas; confirma el estado antes de viajar.</p>
+      <p>La vista CCS2 contiene también candidatos de <a href="https://github.com/openchargemap/ocm-export" target="_blank" rel="noopener">Open Charge Map Contributors (CC BY 4.0)</a>, exportación de abril de 2026, y un punto de OpenStreetMap. Los candidatos deben ser probados por propietarios de un ZOE equipado con CCS2.</p>
+      <p><a href="https://www.datos.gov.co/Minas-y-Energ-a/Estaciones-de-Gas-Natural-Vehicular-y-Carga-El-ctr/qqm3-dw2u/data" target="_blank" rel="noopener">Listado EPM</a> · E.S.P. Empresas Públicas de Medellín – EPM, Antioquia. <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Extracto de Tipo 2 consultado el 23/12/2026.</p>
+      <p>Mapa y ubicaciones aproximadas de establecimientos: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL). Los puntos aproximados necesitan confirmación de la ubicación del cargador.</p>
+      <p>Iconos de conectores: <a href="https://evicons.dev/" target="_blank" rel="noopener">EVicons</a> (Landolsi Digital, licencia MIT).</p>
+      <p>Estás usando una versión local. Los puntos y comentarios que agregues se guardan en este navegador. Puedes exportarlos para conservar una copia.</p>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
