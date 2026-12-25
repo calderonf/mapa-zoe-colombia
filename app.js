@@ -387,7 +387,7 @@ async function reportCharge(station, success) {
   const controls = document.querySelectorAll('.charge-actions button');
   controls.forEach(button => button.disabled = true);
   const saved = await writeEvent('comment', station.id, {
-    author: 'Comunidad ZOE', text: success ? 'Pude cargar' : 'No pude cargar',
+    author: 'Comunidad ZOE', text: success ? 'Pude cargar mi ZOE' : 'No pude cargar mi ZOE',
     status: success ? 'compatible' : '', date: new Date().toISOString()
   });
   publishingCharge = false;
@@ -409,11 +409,11 @@ function renderDetail(station) {
     <div class="detail-header"><div>${badge(station.status)}<h2>${escapeHtml(station.name)}</h2><p>${escapeHtml([station.city, station.operator].filter(Boolean).join(' · '))}</p></div><button type="button" class="icon-button" id="close-detail" aria-label="Cerrar detalle">×</button></div>
     <div class="detail-body">
       <div class="charge-summary">
-        <strong>Última carga exitosa reportada</strong>
+        <strong>Última carga exitosa reportada con un ZOE</strong>
         <p>${lastCharge(comments)} · ${escapeHtml(connectorLabels[station.connector])}</p>
         <div class="charge-actions">
-          <button type="button" class="button primary" id="charged">Pude cargar</button>
-          <button type="button" class="button secondary" id="failed-charge">No pude cargar</button>
+          <button type="button" class="button primary" id="charged">Pude cargar mi ZOE</button>
+          <button type="button" class="button secondary" id="failed-charge">No pude cargar mi ZOE</button>
         </div>
       </div>
       <div class="detail-grid">
@@ -426,7 +426,8 @@ function renderDetail(station) {
       <div class="detail-section"><h3>Fuente</h3><p>${sourceLink ? `<a href="${sourceLink}" target="_blank" rel="noopener">${escapeHtml(station.source)}</a>` : escapeHtml(station.source)}${station.reportLabel ? ` · ${escapeHtml(station.reportLabel)}` : ''}${station.sourceLicense ? `<br>${escapeHtml(station.sourceLicense)}` : ''}</p>${technicalLink ? `<p>Información adicional: <a href="${technicalLink}" target="_blank" rel="noopener">${escapeHtml(station.technicalSource || 'Ficha técnica')}</a></p>` : ''}</div>
       <div class="detail-actions">${directions ? `<a class="button primary" href="${directions}" target="_blank" rel="noopener">↗ Cómo llegar</a>` : ''}${location ? '<button type="button" id="estimate-trip" class="button secondary">Estimar batería</button>' : ''}<button type="button" id="edit-station" class="button secondary">${location ? 'Editar punto' : 'Ubicar punto'}</button></div>
       <div class="comments"><h3>Comentarios y verificaciones (${comments.length})</h3><div class="comment-list">${comments.length ? comments.slice().reverse().map((comment) => `<article class="comment"><div class="comment-top"><strong>${escapeHtml(comment.author)}</strong><span>${escapeHtml(formatDate(comment.date))}</span></div>${comment.status ? badge(comment.status) : ''}<p>${escapeHtml(comment.text)}</p></article>`).join('') : '<p class="hint">Comparte tu experiencia de carga con la comunidad.</p>'}</div>
-        <form id="comment-form" class="comment-form"><input name="author" aria-label="Tu nombre o alias" placeholder="Tu nombre o alias" required maxlength="60" value="${escapeHtml(readAuthor())}"><select name="status" aria-label="Resultado de la prueba"><option value="">Solo comentar</option><option value="compatible">Confirmo que funciona</option><option value="issue">Reporto un inconveniente</option><option value="incompatible">No es compatible</option><option value="pending">Requiere nueva verificación</option></select><textarea name="text" aria-label="Comentario" placeholder="¿Cómo te fue?" rows="2" required maxlength="1000"></textarea><button type="submit" class="button primary">Publicar reporte</button></form>
+        <p class="hint">¿Conduces otro vehículo? Elige «Solo comentar» e indica el modelo y el conector que usaste.</p>
+        <form id="comment-form" class="comment-form"><input name="author" aria-label="Tu nombre o alias" placeholder="Tu nombre o alias" required maxlength="60" value="${escapeHtml(readAuthor())}"><select name="status" aria-label="Resultado de la prueba"><option value="">Solo comentar</option><option value="compatible">Pude cargar mi ZOE</option><option value="issue">Reporto un inconveniente</option><option value="incompatible">Incompatible con el ZOE</option><option value="pending">Requiere nueva verificación</option></select><textarea name="text" aria-label="Comentario" placeholder="¿Cómo te fue?" rows="2" required maxlength="1000"></textarea><button type="submit" class="button primary">Publicar reporte</button></form>
       </div>
     </div>`;
   if (location) $('estimate-trip').onclick = () => openTrip(station);

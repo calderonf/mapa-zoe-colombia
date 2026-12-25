@@ -1504,6 +1504,6 @@ h1,h2,h3,p {
 }
 .charge-summary p {margin:4px 0 10px}
 .charge-actions {display:flex;gap:8px;flex-wrap:wrap}
-.charge-actions .button {flex:1;padding:0 8px;font-size:13px}
+.charge-actions .button {flex:1 1 150px;padding:7px 8px;font-size:13px;white-space:normal}
 #failed-charge {background:white;color:#a6312b;border-color:#d69a96}
 #failed-charge:hover {background:#fff0ee}
