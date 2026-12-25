@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="styles.css?v=6">
   <script defer src="vendor/leaflet/leaflet.js"></script>
   <script defer src="vendor/leaflet.markercluster/leaflet.markercluster.js"></script>
-  <script defer src="app.js?v=5"></script>
+  <script defer src="app.js?v=6"></script>
 </head>
 <body>
   <header class="topbar">
@@ -52,7 +52,7 @@
       </div>
       <div class="list-heading"><h3 id="result-count">Cargando ubicaciones…</h3><button class="text-button" id="reset-filters" type="button" hidden>Limpiar filtros</button></div>
       <div id="station-list" class="station-list" aria-live="polite"></div>
-      <footer class="sidebar-footer"><span>Comunidad · datos abiertos</span><button type="button" id="sources" class="text-button">Fuentes y uso</button></footer>
+      <footer class="sidebar-footer"><span>Comunidad · datos abiertos<small id="visits" style="display:block;font-size:10px"></small></span><button type="button" id="sources" class="text-button">Fuentes y uso</button></footer>
     </aside>
     <section class="map-section" aria-label="Mapa de cargadores de Colombia">
       <div id="map" aria-label="Mapa interactivo de Colombia"></div>

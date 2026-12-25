@@ -65,6 +65,22 @@ async function writeEvent(kind, stationId, data) {
   }
 }
 
+async function countVisit(api) {
+  const ref = api.doc(db, 'stats', 'visits');
+  try {
+    let counted = false;
+    try { counted = sessionStorage.getItem('zoe-visit') === '1'; } catch {}
+    if (!counted) {
+      await api.setDoc(ref, { count: api.increment(1) }, { merge: true });
+      try { sessionStorage.setItem('zoe-visit', '1'); } catch {}
+    }
+    const snapshot = await api.getDoc(ref);
+    if (snapshot.exists()) $('visits').textContent = 'Visitas: ' + snapshot.data().count.toLocaleString('es-CO');
+  } catch (error) {
+    console.warn('Contador de visitas no disponible', error.code);
+  }
+}
+
 async function connectSharedData() {
   try {
     const [{ initializeApp }, api] = await Promise.all([
@@ -78,6 +94,7 @@ async function connectSharedData() {
       projectId: 'mapa-zoe-colombia',
       appId: '1:418860592214:web:b73ab258cc08e63335dff7'
     }));
+    countVisit(api);
     api.onSnapshot(api.collection(db, 'contributions'), { includeMetadataChanges: true }, (snapshot) => {
       sharedEvents = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }));
       sharedReady = !snapshot.metadata.fromCache;
