@@ -1473,3 +1473,13 @@ h1,h2,h3,p {
     display:none;
   }
 }
+
+#planner {width:min(94vw,520px);border:none;border-radius:18px;color:#153b34;padding:22px;max-height:90dvh;overflow:auto;font-size:14px;line-height:1.45}
+#planner::backdrop {background:#102d2999}
+#planner label {display:block;margin:8px 0;font-weight:600}
+#planner :is(input,select) {display:block;width:100%;padding:8px;border:1px solid #aac5ba;border-radius:7px;background:white;color:inherit;font:inherit}
+#planner h2 {margin:0}
+#planner label+p {background:#fff2d6;padding:10px;border-radius:8px;color:#754500}
+#estimate strong {font-size:20px}
+#estimate svg {width:100%;display:block;background:#eff6f3;margin:6px 0}
+#planner summary {cursor:pointer;margin-top:12px}

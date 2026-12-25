@@ -9,10 +9,10 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="vendor/leaflet.markercluster/MarkerCluster.css">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
   <script defer src="vendor/leaflet/leaflet.js"></script>
   <script defer src="vendor/leaflet.markercluster/leaflet.markercluster.js"></script>
-  <script defer src="app.js?v=2"></script>
+  <script defer src="app.js?v=3"></script>
 </head>
 <body>
   <header class="topbar">
@@ -21,6 +21,7 @@
       <div><h1>Mapa <strong>ZOE</strong></h1><span class="brand-subtitle">COLOMBIA · COMUNIDAD DE PROPIETARIOS</span><span class="mobile-subtitle">COLOMBIA · COMUNIDAD</span></div>
     </div>
     <div class="header-actions">
+      <button class="button secondary" id="trip">Ruta</button>
       <button id="add" class="button primary" type="button"><span aria-hidden="true">＋</span> Agregar punto</button>
     </div>
   </header>
@@ -94,5 +95,19 @@
     </div>
   </dialog>
   <div id="toast" class="toast" role="status" hidden></div>
+<dialog id="planner">
+<button type="button" class="icon-button" style="float:right" onclick="this.closest('dialog').close()" aria-label="Cerrar">×</button>
+<h2>Viaje Bogotá ↔ Ibagué</h2>
+<p>Desde Chapinero hasta el centro de Ibagué o viceversa. Recorridos de referencia.</p>
+<label>Carretera<select id="road"><option>Por Melgar</option><option>Por La Mesa</option></select></label>
+<label>Sentido<select id="way"><option>Bogotá → Ibagué</option><option>Ibagué → Bogotá</option></select></label>
+<label>Vehículo<select id="car"><option>ZOE 50 · 52 kWh</option><option>ZOE 40 · 41 kWh</option></select></label>
+<label>Batería de salida (%)<input id="soc" type="number" min="0" max="100" required value="80"></label>
+<p><strong>Estimación optimista.</strong> El consumo real puede ser mayor según la ruta, altitud, velocidad, tráfico, peso, presión de las llantas, climatización y desgaste de la batería. Conserva una reserva.</p>
+<div id="estimate" aria-live="polite"></div>
+<details><summary>Datos y cálculo</summary><p>Perfil del terreno cada 500 m. Por tramo sumamos rodadura, resistencia del aire y cambio de energía por altura. Suponemos 1.700 kg con carga para ambos modelos, 35 km/h en los 25 km cercanos a Bogotá y 70 km/h en el resto, eficiencia del 90 %, recuperación del 65 % al frenar y 600 W auxiliares. Sin tráfico en vivo. El terreno puede diferir de puentes y túneles.</p>
+<a href="https://project-osrm.org/">OSRM</a> · © OpenStreetMap contributors · <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a> · <a href="https://cdn.group.renault.com/ren/pt/catalogos/zoe/catalogo-zoe-04112022.pdf">Renault</a></details>
+</dialog>
+<script defer src="trip.js"></script>
 </body>
 </html>
