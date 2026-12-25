@@ -909,6 +909,17 @@ h1,h2,h3,p {
   padding:0 10px;
 }
 
+#estimate-trip {
+  background:#1764cf;
+  border-color:#1764cf;
+  color:#fff;
+}
+
+#estimate-trip:hover {
+  background:#104fa9;
+  border-color:#104fa9;
+}
+
 .detail-actions .primary {
   background:#1f7252;
   color:white;
