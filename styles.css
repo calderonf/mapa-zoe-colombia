@@ -1494,3 +1494,16 @@ h1,h2,h3,p {
 #estimate strong {font-size:20px}
 #estimate svg {width:100%;display:block;background:#eff6f3;margin:6px 0}
 #planner summary {cursor:pointer;margin-top:12px}
+
+.charge-summary {
+  background:#edf7f2;
+  border-radius:12px;
+  padding:12px;
+  margin-bottom:14px;
+  font-size:14px;
+}
+.charge-summary p {margin:4px 0 10px}
+.charge-actions {display:flex;gap:8px;flex-wrap:wrap}
+.charge-actions .button {flex:1;padding:0 8px;font-size:13px}
+#failed-charge {background:white;color:#a6312b;border-color:#d69a96}
+#failed-charge:hover {background:#fff0ee}

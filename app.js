@@ -350,6 +350,34 @@ function safeLink(url) {
   } catch { return ''; }
 }
 
+function lastCharge(comments) {
+  const dates = comments.filter(c => c.status === 'compatible')
+    .map(c => Date.parse(c.date.length === 10 ? c.date + 'T12:00:00-05:00' : c.date))
+    .filter(Number.isFinite);
+  return dates.length ? new Date(Math.max(...dates)).toLocaleDateString('es-CO', {
+    timeZone: 'America/Bogota', dateStyle: 'medium'
+  }) : 'Sin confirmaciones';
+}
+
+let publishingCharge = false;
+async function reportCharge(station, success) {
+  if (publishingCharge) return;
+  if (success && chargingMode(station) === 'ac' && station.phase === 'split') {
+    toast('Revisa primero la alimentación bifásica del punto.');
+    return;
+  }
+  publishingCharge = true;
+  const controls = document.querySelectorAll('.charge-actions button');
+  controls.forEach(button => button.disabled = true);
+  const saved = await writeEvent('comment', station.id, {
+    author: 'Comunidad ZOE', text: success ? 'Pude cargar' : 'No pude cargar',
+    status: success ? 'compatible' : '', date: new Date().toISOString()
+  });
+  publishingCharge = false;
+  controls.forEach(button => button.disabled = false);
+  if (saved) toast('Gracias por compartir tu experiencia.');
+}
+
 function renderDetail(station) {
   const location = hasLocation(station);
   const precision = station.precision;
@@ -363,6 +391,14 @@ function renderDetail(station) {
   detail.innerHTML = `
     <div class="detail-header"><div>${badge(station.status)}<h2>${escapeHtml(station.name)}</h2><p>${escapeHtml([station.city, station.operator].filter(Boolean).join(' · '))}</p></div><button type="button" class="icon-button" id="close-detail" aria-label="Cerrar detalle">×</button></div>
     <div class="detail-body">
+      <div class="charge-summary">
+        <strong>Última carga exitosa reportada</strong>
+        <p>${lastCharge(comments)} · ${escapeHtml(connectorLabels[station.connector])}</p>
+        <div class="charge-actions">
+          <button type="button" class="button primary" id="charged">Pude cargar</button>
+          <button type="button" class="button secondary" id="failed-charge">No pude cargar</button>
+        </div>
+      </div>
       <div class="detail-grid">
         <div class="detail-fact"><small>Conector</small><strong class="connector-fact">${connectorIcon(station.connector)}${escapeHtml(connectorLabels[station.connector])}</strong></div>
         <div class="detail-fact"><small>Potencia reportada</small><strong>${station.power ? escapeHtml(station.power) + ' kW' : 'Por confirmar'}</strong></div>
@@ -377,6 +413,8 @@ function renderDetail(station) {
       </div>
     </div>`;
   if (location) $('estimate-trip').onclick = () => openTrip(station);
+  $('charged').onclick = () => reportCharge(station, true);
+  $('failed-charge').onclick = () => reportCharge(station, false);
   detail.hidden = false;
   detail.scrollTop = 0;
   $('close-detail').addEventListener('click', closeDetail);
