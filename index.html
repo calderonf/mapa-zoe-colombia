@@ -99,15 +99,15 @@
 <h2>Estimar batería</h2>
 <p id="destination"></p>
 <p>Al calcular, compartes tu ubicación y el destino con OSRM para buscar la ruta. El mapa no guarda tu recorrido.</p>
-<button type="button" id="calculate" class="button primary">Calcular desde mi ubicación</button>
 <div id="roadmap" style="height:180px;margin-top:10px" hidden></div>
-<label>Vehículo<select id="car"><option>ZOE 50 · 52 kWh</option><option>ZOE 40 · 41 kWh</option></select></label>
-<label>Batería de salida (%)<input id="soc" type="number" min="0" max="100" required value="80"></label>
+<label>¿Qué vehículo tienes?<select id="car" required><option value="">Elige tu ZOE</option><option value="52">ZOE 50 · 52 kWh</option><option value="41">ZOE 40 · 41 kWh</option></select></label>
+<label>¿Con qué porcentaje de batería sales?<input id="soc" type="number" min="0" max="100" required placeholder="0 a 100 %"></label>
+<button type="button" id="calculate" disabled class="button primary">Calcular desde mi ubicación</button>
 <p><strong>Estimación optimista.</strong> El consumo real puede ser mayor según la ruta, altitud, velocidad, tráfico, peso, presión de las llantas, climatización y desgaste de la batería. Conserva una reserva.</p>
 <div id="estimate" aria-live="polite"></div>
 <details><summary>Datos y cálculo</summary><p>Perfil del terreno cada 500 m. Por tramo sumamos rodadura, resistencia del aire y cambio de energía por altura. Suponemos 1.700 kg con carga para ambos modelos, velocidades medias por maniobra de OSRM, eficiencia del 90 %, recuperación del 65 % al frenar y 600 W auxiliares. Sin tráfico en vivo. El terreno puede diferir de puentes y túneles.</p>
 <a href="https://project-osrm.org/">OSRM</a> · © OpenStreetMap contributors · <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a> · <a href="https://cdn.group.renault.com/ren/pt/catalogos/zoe/catalogo-zoe-04112022.pdf">Renault</a></details>
 </dialog>
-<script defer src="trip.js?v=5"></script>
+<script defer src="trip.js?v=6"></script>
 </body>
 </html>

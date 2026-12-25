@@ -30,7 +30,7 @@ function simulateTrip(profile, capacity, initial) {
       return;
     }
     const distance = profile.at(-1)[0];
-    const battery = simulateTrip(profile, field('car').selectedIndex ? 41 : 52, field('soc').valueAsNumber);
+    const battery = simulateTrip(profile, Number(field('car').value), field('soc').valueAsNumber);
     const heights = profile.map(point => point[1]);
     const peak = Math.max(...heights);
     let climb = 0;
@@ -47,7 +47,16 @@ function simulateTrip(profile, capacity, initial) {
       <svg viewBox="0 0 400 110" aria-label="Altitud en verde y batería en azul por distancia">${line(heights,peak,'#158054')}${line(battery,100,'#215ac2')}</svg>
       <span style="color:#158054">Altura máxima ${peak} m</span> · <span style="color:#215ac2">Batería mínima ${Math.floor(low)} % en el km ${Math.round(profile[battery.indexOf(low)][0]/1000)}</span>`;
   }
-  field('planner').addEventListener('input', draw);
+  function validateTrip() {
+    button.disabled = !field('car').checkValidity() || !field('soc').checkValidity();
+  }
+  field('planner').addEventListener('input', () => {
+    controller?.abort();
+    profile = null;
+    output.textContent = '';
+    field('roadmap').hidden = true;
+    validateTrip();
+  });
   const dialog = field('planner');
   const button = field('calculate');
   const output = field('estimate');
@@ -60,7 +69,9 @@ function simulateTrip(profile, capacity, initial) {
     field('destination').textContent = 'Mi ubicación → ' + station.name + ' · ' + station.city +
       (station.precision === 'reported' ? '' : ' · Ubicación aproximada');
     dialog.showModal();
-    button.disabled = false;
+    field('car').value = '';
+    field('soc').value = '';
+    validateTrip();
     button.onclick = () => {
       controller?.abort();
       controller = new AbortController();
@@ -91,7 +102,7 @@ function simulateTrip(profile, capacity, initial) {
         } catch (error) {
           if (!signal.aborted) output.textContent = 'No se pudo calcular el recorrido. '+error.message;
         } finally {
-          if (!signal.aborted) button.disabled = false;
+          if (!signal.aborted) validateTrip();
         }
       }, message => {
         if (!signal.aborted) { output.textContent = message; button.disabled = false; }
