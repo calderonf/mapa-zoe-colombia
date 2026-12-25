@@ -33,7 +33,10 @@ function simulateTrip(profile, capacity, initial) {
     const battery = simulateTrip(profile, field('car').selectedIndex ? 41 : 52, field('soc').valueAsNumber);
     const heights = profile.map(point => point[1]);
     const peak = Math.max(...heights);
-    const climb = heights.reduce((sum, h, i) => sum + Math.max(0, h - heights[i - 1]), 0);
+    let climb = 0;
+    for (let i = 1; i < heights.length; i++) {
+      climb += Math.max(0, heights[i] - heights[i - 1]);
+    }
     const line = (values, max, color) => {
       const points = values.map((value, i) => [400 * profile[i][0] / distance, 105 - 100 * value / max].join(',')).join(' ');
       return '<polyline fill="none" stroke="'+color+'" stroke-width="2" points="'+points+'"/>';
